@@ -1,0 +1,6 @@
+*.o
+*.elf
+*.bin
+*.mem
+*.S
+riscv32/

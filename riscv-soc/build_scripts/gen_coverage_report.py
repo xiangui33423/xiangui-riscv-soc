@@ -1,0 +1,221 @@
+#!/usr/bin/env python3
+"""
+Test Coverage Report Generator
+Analyzes simulation test results and generates coverage report
+"""
+
+import sys
+import json
+from pathlib import Path
+from datetime import datetime
+
+def parse_test_logs(build_dir):
+    """Parse test log files to extract pass/fail information"""
+    results = {
+        'total': 0,
+        'passed': 0,
+        'failed': 0,
+        'tests': []
+    }
+
+    log_files = list(Path(build_dir).glob("*.log"))
+
+    for log_file in log_files:
+        test_name = log_file.stem
+        passed = False
+
+        try:
+            with open(log_file, 'r') as f:
+                content = f.read()
+
+                # Look for common pass/fail indicators
+                if 'PASS' in content or 'passed' in content.lower():
+                    passed = True
+                elif 'FAIL' in content or 'error' in content.lower():
+                    passed = False
+                else:
+                    # If no clear indicator, assume pass if no errors
+                    passed = 'error' not in content.lower()
+
+        except Exception as e:
+            print(f"Warning: Could not parse {log_file}: {e}")
+            continue
+
+        results['total'] += 1
+        if passed:
+            results['passed'] += 1
+        else:
+            results['failed'] += 1
+
+        results['tests'].append({
+            'name': test_name,
+            'status': 'PASS' if passed else 'FAIL',
+            'log': str(log_file)
+        })
+
+    return results
+
+def generate_html_report(data, output_path):
+    """Generate HTML coverage report"""
+
+    pass_rate = (data['passed'] / data['total'] * 100) if data['total'] > 0 else 0
+    pass_color = '#27ae60' if pass_rate >= 80 else '#e67e22' if pass_rate >= 60 else '#e74c3c'
+
+    html = f"""<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Test Coverage Report - {data['timestamp']}</title>
+    <style>
+        body {{
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }}
+        h1 {{
+            color: #2c3e50;
+            border-bottom: 3px solid #3498db;
+            padding-bottom: 10px;
+        }}
+        .summary {{
+            display: flex;
+            gap: 20px;
+            margin: 20px 0;
+        }}
+        .summary-card {{
+            flex: 1;
+            background-color: white;
+            padding: 20px;
+            border-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }}
+        .summary-card h3 {{
+            margin-top: 0;
+            color: #34495e;
+        }}
+        .summary-value {{
+            font-size: 36px;
+            font-weight: bold;
+            margin: 10px 0;
+        }}
+        .pass-rate {{
+            color: {pass_color};
+        }}
+        table {{
+            width: 100%;
+            border-collapse: collapse;
+            background-color: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin: 20px 0;
+        }}
+        th, td {{
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }}
+        th {{
+            background-color: #3498db;
+            color: white;
+        }}
+        tr:hover {{
+            background-color: #f1f1f1;
+        }}
+        .status-pass {{
+            color: #27ae60;
+            font-weight: bold;
+        }}
+        .status-fail {{
+            color: #e74c3c;
+            font-weight: bold;
+        }}
+    </style>
+</head>
+<body>
+    <h1>Test Coverage Report</h1>
+    <p><strong>Generated:</strong> {data['timestamp']}</p>
+
+    <div class="summary">
+        <div class="summary-card">
+            <h3>Total Tests</h3>
+            <div class="summary-value">{data['total']}</div>
+        </div>
+        <div class="summary-card">
+            <h3>Passed</h3>
+            <div class="summary-value" style="color: #27ae60;">{data['passed']}</div>
+        </div>
+        <div class="summary-card">
+            <h3>Failed</h3>
+            <div class="summary-value" style="color: #e74c3c;">{data['failed']}</div>
+        </div>
+        <div class="summary-card">
+            <h3>Pass Rate</h3>
+            <div class="summary-value pass-rate">{pass_rate:.1f}%</div>
+        </div>
+    </div>
+
+    <h2>Test Results</h2>
+    <table>
+        <tr>
+            <th>Test Name</th>
+            <th>Status</th>
+            <th>Log File</th>
+        </tr>
+"""
+
+    for test in data['tests']:
+        status_class = 'status-pass' if test['status'] == 'PASS' else 'status-fail'
+        html += f"""
+        <tr>
+            <td>{test['name']}</td>
+            <td class="{status_class}">{test['status']}</td>
+            <td><code>{test['log']}</code></td>
+        </tr>
+"""
+
+    html += """
+    </table>
+
+    <p><em>Report generated by automated CI/CD pipeline</em></p>
+</body>
+</html>
+"""
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(output_path, 'w') as f:
+        f.write(html)
+
+    print(f"HTML report generated: {output_path}")
+
+def main():
+    if len(sys.argv) < 2:
+        print("Usage: gen_coverage_report.py <build_dir>")
+        sys.exit(1)
+
+    build_dir = Path(sys.argv[1])
+
+    if not build_dir.exists():
+        print(f"Directory {build_dir} does not exist")
+        print("Skipping coverage report generation")
+        sys.exit(0)
+
+    results = parse_test_logs(build_dir)
+    results['timestamp'] = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+
+    # Generate outputs
+    report_dir = Path('reports')
+    generate_html_report(results, report_dir / 'coverage.html')
+
+    # Save JSON
+    with open(report_dir / 'coverage.json', 'w') as f:
+        json.dump(results, f, indent=2)
+
+    print("\nTest Coverage Summary:")
+    print(json.dumps(results, indent=2))
+
+    # Exit with error if any tests failed
+    sys.exit(1 if results['failed'] > 0 else 0)
+
+if __name__ == "__main__":
+    main()

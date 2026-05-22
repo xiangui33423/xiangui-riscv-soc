@@ -1,0 +1,45 @@
+diff --git a/software/workload/ucas-cod/benchmark/simple_test/common/printf.c b/software/workload/ucas-cod/benchmark/simple_test/common/printf.c
+index 4466865..6915af1 100644
+--- a/software/workload/ucas-cod/benchmark/simple_test/common/printf.c
++++ b/software/workload/ucas-cod/benchmark/simple_test/common/printf.c
+@@ -62,11 +62,26 @@ load_u8_wordwise(const char *s, unsigned int idx)
+ 	return (unsigned char)((word >> shift) & 0xffu);
+ }
+ 
++#define UART0 0x10000000L
++#define UART_THR 0X00
++#define UART_LSR 0x05
++#define UART_LSR_EMPTY_MASK 0x40
++void
++uart_send_char(char c)
++{
++
++      volatile unsigned char *uart = (unsigned char *)UART0;
++
++  while ((uart[UART_LSR] & UART_LSR_EMPTY_MASK) == 0)
++    ;
++  uart[UART_THR] = c;
++}
+ static inline void
+ uart_write_n(const char *s, unsigned int len)
+ {
+ 	for (unsigned int i = 0; i < len; i++) {
+-		uart[UART_TX_FIFO / 4] = load_u8_wordwise(s, i);
++		// uart[UART_TX_FIFO / 4] = load_u8_wordwise(s, i);
++		uart_send_char(s[i]);
+ 	}
+ }
+ 
+diff --git a/software/workload/ucas-cod/benchmark/simple_test/include/trap.h b/software/workload/ucas-cod/benchmark/simple_test/include/trap.h
+index 7f562b0..124a476 100644
+--- a/software/workload/ucas-cod/benchmark/simple_test/include/trap.h
++++ b/software/workload/ucas-cod/benchmark/simple_test/include/trap.h
+@@ -17,6 +17,8 @@ void nemu_assert(int cond) {
+ 
+ __attribute__((noinline))
+ void hit_good_trap() {
++    volatile  unsigned long *test = (unsigned long *)0x100000L;
++    *test = 0x5555; 
+     _halt(0);
+ }
+ 

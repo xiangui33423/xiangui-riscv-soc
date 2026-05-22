@@ -1,0 +1,89 @@
+# Keep ignore rules as path-scoped as possible so source files stay visible.
+# Note: .gitignore does not remove files that are already tracked.
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*~
+*.swp
+*.swo
+.vscode/
+.idea/
+.claude/
+.sigasi
+project.sigasi
+project_2/
+
+# Local scratch
+ready_for_download/
+hw_plat/
+temp/
+tmp/
+
+# Top-level shell scripts are verification/build entrypoints and should stay
+# visible to Git. Keep generated artifacts scoped below.
+
+# Python cache
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# FPGA / vendor tool outputs
+.Xil/
+*.jou
+*.str
+fpga/vivado_out/
+fpga/vivado_prj/
+fpga/sim_out/
+fpga/emu_out/
+
+# Logs / waveforms
+*.log
+*.vcd
+*.fst
+
+# Top-level build outputs
+/obj_dir/
+/out/
+
+# Simulation / Verilator generated files
+/sim/obj_dir/
+/sim/tmp/
+/sim/*.vvp
+/sim/*.out
+/sim/*_run
+/sim/sim_*
+!/sim/*.cpp
+/sim/verilator/obj_dir/
+/sim/verilator/logs/
+/sim/verilator/*.log
+/sim/verilator/*.vcd
+
+# Standalone software build artifacts
+/software/*.elf
+/software/*.bin
+/software/*.hex
+/software/*.o
+/software/*.dtb
+/software/*_dtb.inc
+
+# UCAS-COD workload generated outputs
+/software/workload/ucas-cod/host/emu
+/software/workload/ucas-cod/benchmark/simple_test/**/bin/
+/software/workload/ucas-cod/benchmark/simple_test/**/elf/
+/software/workload/ucas-cod/benchmark/simple_test/**/sim/
+/software/workload/ucas-cod/benchmark/simple_test/**/trace/
+/software/workload/ucas-cod/benchmark/simple_test/**/disassembly/
+/software/workload/ucas-cod/benchmark/simple_test/**/obj/
+/software/workload/ucas-cod/benchmark/simple_test/dnn_test/data/hw/
+/software/workload/ucas-cod/benchmark/simple_test/dnn_test/data/sw/
+/software/workload/ucas-cod/benchmark/simple_test/dnn_test/data/raw/
+/software/workload/ucas-cod/benchmark/simple_test/dnn_test/data/result.bin
+/software/workload/ucas-cod/benchmark/perf_test/**/bin/
+/software/workload/ucas-cod/benchmark/perf_test/**/elf/
+/software/workload/ucas-cod/benchmark/perf_test/**/sim/
+/software/workload/ucas-cod/benchmark/perf_test/**/disassembly/
+/software/workload/ucas-cod/benchmark/perf_test/**/obj/
+
+# External / downloaded assets (too large for normal source control)
+/third_party/

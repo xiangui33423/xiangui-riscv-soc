@@ -1,0 +1,145 @@
+# Keep ignore rules scoped so RTL, testbenches, scripts, and docs stay visible.
+# This file is for the repository root. The riscv-soc subtree also has its own
+# historical .gitignore; root rules cover the combined workspace.
+
+# OS / editor
+.DS_Store
+**/.DS_Store
+Thumbs.db
+*~
+*.swp
+*.swo
+*.orig
+*.rej
+.vscode/
+.idea/
+.claude/
+.sigasi
+project.sigasi
+project_*/
+
+# Local environment / scratch
+.env
+.env.*
+*.local
+tmp/
+temp/
+ready_for_download/
+hw_plat/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Logs, traces, and waveforms
+*.log
+*.trace
+*.vcd
+*.fst
+*.ghw
+*.wlf
+transcript
+out/
+**/out/
+
+# Generic native build products
+*.o
+*.a
+*.so
+*.dylib
+*.dll
+*.d
+*.gcda
+*.gcno
+*.gcov
+
+# Verilator / simulation generated outputs
+obj_dir/
+obj_dir*/
+**/obj_dir/
+**/obj_dir*/
+**/sim_out/
+**/sim/build/
+**/sim/tmp/
+**/*.vvp
+**/*_run
+**/sim/sim_*
+**/sim/*_run
+**/sim/*.out
+**/sim/verilator/logs/
+
+# FPGA / EDA vendor outputs
+.Xil/
+**/.Xil/
+*.jou
+*.str
+*.rpt
+*.wdb
+*.mcs
+*.prm
+*.ltx
+*.xsa
+*.hdf
+*.runs/
+*.cache/
+*.hw/
+*.ip_user_files/
+*.sim/
+*.srcs/
+vivado*.backup*
+vivado*.log
+vivado*.jou
+riscv-soc/fpga/vivado_out/
+riscv-soc/fpga/vivado_prj/
+riscv-soc/fpga/sim_out/
+riscv-soc/fpga/emu_out/
+riscv-soc/fpga/**/*.bit
+riscv-soc/fpga/**/*.bin
+riscv-soc/fpga/**/*.hdf
+riscv-soc/fpga/**/*.xsa
+riscv-soc/fpga/**/.Xil/
+riscv-soc/fpga/**/xsim.dir/
+
+# HLS / accelerator generated outputs
+riscv-soc/acc/**/solution*/
+riscv-soc/acc/**/.autopilot/
+riscv-soc/acc/**/.Xil/
+riscv-soc/acc/**/xsim.dir/
+riscv-soc/acc/**/xilinx_*/
+
+# Software build artifacts
+*.elf
+*.hex
+*.map
+*.lst
+*.dump
+*.dtb
+*_dtb.inc
+riscv-soc/software/*.o
+riscv-soc/software/*.bin
+riscv-soc/software/*.elf
+riscv-soc/software/*.hex
+riscv-soc/software/*.dtb
+riscv-soc/software/*_dtb.inc
+riscv-soc/software/workload/ucas-cod/host/emu
+riscv-soc/software/workload/ucas-cod/benchmark/**/bin/
+riscv-soc/software/workload/ucas-cod/benchmark/**/elf/
+riscv-soc/software/workload/ucas-cod/benchmark/**/obj/
+riscv-soc/software/workload/ucas-cod/benchmark/**/sim/
+riscv-soc/software/workload/ucas-cod/benchmark/**/trace/
+riscv-soc/software/workload/ucas-cod/benchmark/**/disassembly/
+riscv-soc/software/workload/ucas-cod/benchmark/simple_test/dnn_test/data/hw/
+riscv-soc/software/workload/ucas-cod/benchmark/simple_test/dnn_test/data/sw/
+riscv-soc/software/workload/ucas-cod/benchmark/simple_test/dnn_test/data/raw/
+riscv-soc/software/workload/ucas-cod/benchmark/simple_test/dnn_test/data/result.bin
+
+# Downloaded / external dependencies
+riscv-soc/third_party/
+
+# Generated reports that can be recreated locally
+coverage/
+htmlcov/
+*.lcov
