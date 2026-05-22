@@ -10,6 +10,52 @@
 - 异构 GPU 原型：`riscv-soc/rtl/gpu/` 提供挂接到 NoC 的简化 GPGPU 模块和驱动示例。
 - 软件与工作负载：`riscv-soc/software/` 和 `riscv-soc/software/workload/` 包含裸机测试、OpenSBI/Linux 启动镜像生成、CoreMark/Dhrystone 等 workload。
 - FPGA/加速器：`riscv-soc/fpga/` 和 `riscv-soc/acc/` 包含 Vivado/HLS 脚本、UCAS-COD 相关工程和矩阵乘加速器示例。
+- Linux 启动验证：提供单核、SMP、4-core 和 16-core Linux 启动回归脚本，可在 Verilator 仿真中检查启动到用户态或多核 bring-up。
+
+## 系统架构
+
+下面是当前工程的大致结构。不同 testbench 会按验证目标裁剪部分模块，但主线是 RV64 CPU 集群通过缓存层次、NoC 和 MMIO 子系统访问内存、外设和异构节点。
+
+```mermaid
+flowchart TB
+    subgraph Host["Host / Verification"]
+        Workload["Bare-metal tests\nOpenSBI-like firmware\nLinux boot images"]
+        Verilator["Verilator / SV testbenches\nsim/ + testbench/"]
+    end
+
+    subgraph SoC["RISC-V SoC Prototype"]
+        subgraph CPUCluster["CPU Cluster"]
+            Core0["RV64 Core 0\n6-stage dual-issue"]
+            CoreN["RV64 Core N\nSMP configurations"]
+            ICache["I-Cache / prefetch"]
+            DCache["D-Cache"]
+        end
+
+        L2["Private/shared L2 Cache"]
+        L3["Shared L3 / scratchpad memory"]
+        NoC["Mesh NoC\nmailbox + packet routing"]
+        MMIO["MMIO subsystem\nUART / timer / PLIC / host status"]
+        Security["Security island\nACL / programmable checks"]
+        GPU["NoC-attached GPGPU prototype"]
+        DRAM["AXI memory / DRAM model"]
+    end
+
+    Workload --> Verilator
+    Verilator --> SoC
+    Core0 --> ICache
+    CoreN --> ICache
+    Core0 --> DCache
+    CoreN --> DCache
+    ICache --> L2
+    DCache --> L2
+    L2 --> L3
+    L3 --> DRAM
+    L2 <--> NoC
+    NoC <--> MMIO
+    NoC <--> Security
+    NoC <--> GPU
+    NoC <--> DRAM
+```
 
 ## 目录结构
 
@@ -96,6 +142,43 @@ cd riscv-soc
 ./test_l2_linux_4core_boot.sh run
 ```
 
+## Linux 启动验证
+
+本工程包含 Linux 启动镜像生成和 Verilator 启动回归脚本。脚本的 `auto` 模式会复用已有镜像和仿真模型；如果缺少必要产物，会自动构建缺失部分。
+
+```bash
+cd riscv-soc
+
+# 单核 Linux 启动，覆盖 init userspace、security demo、GPU demo 等路径
+./test_l2_linux_boot.sh auto
+
+# 通用 SMP Linux 启动，覆盖多核 bring-up、用户态 pingpong、security/GPU demo
+./test_l2_linux_smp_boot.sh auto
+
+# 4-core SMP Linux 启动回归
+./test_l2_linux_4core_boot.sh auto
+
+# 16-core SMP Linux 启动回归
+./test_l2_linux_16core_boot.sh auto
+```
+
+常用模式：
+
+```bash
+./test_l2_linux_boot.sh build-linux
+./test_l2_linux_boot.sh build-sim
+./test_l2_linux_boot.sh run
+./test_l2_linux_boot.sh all
+```
+
+相关脚本和产物：
+
+- Linux 镜像构建：`riscv-soc/software/build_linux_boot.sh`
+- Linux SMP 镜像构建：`riscv-soc/software/build_linux_smp_boot.sh`
+- 启动镜像和 firmware：`riscv-soc/software/linux*_boot_image.*`、`riscv-soc/software/linux*_handoff_fw.*`
+- 仿真日志：`riscv-soc/out/linux*_boot/`
+- Linux 源码/构建目录默认位于 `riscv-soc/third_party/linux_boot/`，该目录作为外部依赖不纳入 Git。
+
 ## 软件 workload
 
 UCAS-COD workload 位于：
@@ -143,4 +226,4 @@ riscv-soc/software/workload/ucas-cod/benchmark/perf_test/
 
 ## 版本控制提示
 
-当前工作区中 `riscv-soc/` 自身也包含一个 `.git/` 目录。如果希望根目录作为唯一仓库管理全部内容，需要先决定是保留它为独立子仓库/子模块，还是移除嵌套 Git 元数据后再从根目录提交。
+根目录是当前 Git 仓库入口，`riscv-soc/` 已作为普通源码目录纳入版本控制。仿真输出、Verilator `obj_dir*`、Linux 构建目录、软件二进制产物和 Vivado/HLS 临时文件已通过 `.gitignore` 过滤。
